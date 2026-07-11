@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spreadsheet Flowchart Studio</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <div id="app">
+    <section id="setupScreen" class="screen active">
+      <div class="setup-shell">
+        <div class="brand-block">
+          <div class="brand-mark">FS</div>
+          <div>
+            <p class="eyebrow">Spreadsheet-powered diagramming</p>
+            <h1>Flowchart Studio</h1>
+            <p class="lede">Create an interactive flowchart directly from the workbook template.</p>
+          </div>
+        </div>
+
+        <div class="setup-card">
+          <div class="step-number">1</div>
+          <div>
+            <h2>Identify the workbook</h2>
+            <p>Enter the expected folder and file name. Your browser will still require you to securely select the workbook.</p>
+          </div>
+
+          <label>Exact folder name
+            <input id="folderName" type="text" placeholder="Example: Flowchart Project" />
+          </label>
+          <label>Exact workbook file name
+            <input id="fileName" type="text" value="Custom_Flowchart_Data_Template.xlsx" />
+          </label>
+
+          <div class="button-row">
+            <button id="selectFileBtn" class="primary">Select workbook</button>
+            <label class="secondary file-label">Fallback file picker
+              <input id="fallbackFileInput" type="file" accept=".xlsx,.xls,.xlsm" hidden />
+            </label>
+          </div>
+          <div id="selectedFileCard" class="selected-file hidden"></div>
+          <button id="buildBtn" class="primary wide" disabled>Create flowchart</button>
+          <p class="security-note">Local paths cannot be opened solely from typed text because browsers protect your files. After selection, supported browsers can reuse the approved file handle for Refresh.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="chartScreen" class="screen">
+      <header class="topbar">
+        <div class="title-area">
+          <button id="menuBtn" class="icon-btn" title="Toggle controls">☰</button>
+          <div>
+            <h1 id="chartTitle">Flowchart Studio</h1>
+            <p id="fileStatus">No workbook loaded</p>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button id="refreshBtn">↻ Refresh data</button>
+          <button id="changeFileBtn">Choose another file</button>
+          <button id="exportSvgBtn">Export SVG</button>
+          <button id="exportPngBtn" class="primary">Export PNG</button>
+        </div>
+      </header>
+
+      <div class="workspace">
+        <aside id="controlPanel" class="control-panel">
+          <div class="panel-section">
+            <h3>View</h3>
+            <label>Layout direction
+              <select id="layoutDirection"><option value="LR">Left to right</option><option value="TB">Top to bottom</option></select>
+            </label>
+            <label>Node scale <span id="nodeScaleValue">100%</span>
+              <input id="nodeScale" type="range" min="70" max="150" value="100" />
+            </label>
+            <label>Lane spacing <span id="laneSpacingValue">240</span>
+              <input id="laneSpacing" type="range" min="170" max="360" value="240" />
+            </label>
+            <label class="check"><input id="showInactive" type="checkbox" /> Show inactive nodes</label>
+            <label class="check"><input id="showGrid" type="checkbox" checked /> Show grid</label>
+          </div>
+
+          <div class="panel-section">
+            <h3>Filters</h3>
+            <label>Swimlane
+              <select id="laneFilter"><option value="ALL">All swimlanes</option></select>
+            </label>
+            <label>Search nodes
+              <input id="nodeSearch" type="search" placeholder="Search label or notes" />
+            </label>
+          </div>
+
+          <div class="panel-section">
+            <h3>Diagram</h3>
+            <button id="fitBtn" class="wide">Fit to screen</button>
+            <button id="resetPositionsBtn" class="wide">Reset positions</button>
+            <button id="toggleLabelsBtn" class="wide">Hide line labels</button>
+          </div>
+
+          <div class="panel-section help-box">
+            <h3>Interaction</h3>
+            <p>Drag nodes to reposition them. Drag the background to pan. Use the mouse wheel to zoom. Select a node or connector to inspect its workbook data.</p>
+          </div>
+        </aside>
+
+        <main class="diagram-wrap">
+          <div id="diagramToolbar" class="floating-toolbar">
+            <button id="zoomOutBtn">−</button><span id="zoomReadout">100%</span><button id="zoomInBtn">+</button>
+          </div>
+          <svg id="diagram" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Spreadsheet generated flowchart">
+            <defs>
+              <pattern id="gridPattern" width="24" height="24" patternUnits="userSpaceOnUse">
+                <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#dce6ef" stroke-width="1"/>
+              </pattern>
+              <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="context-stroke"/></marker>
+              <marker id="circleMarker" markerWidth="8" markerHeight="8" refX="4" refY="4"><circle cx="4" cy="4" r="3" fill="context-stroke"/></marker>
+              <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-opacity="0.18"/></filter>
+            </defs>
+            <rect id="svgBackground" width="100%" height="100%" fill="url(#gridPattern)" />
+            <g id="viewport"><g id="laneLayer"></g><g id="edgeLayer"></g><g id="nodeLayer"></g></g>
+          </svg>
+          <div id="tooltip" class="tooltip hidden"></div>
+          <div id="emptyState" class="empty-state hidden">No nodes match the current filters.</div>
+        </main>
+
+        <aside id="inspector" class="inspector">
+          <div class="inspector-head"><h3>Inspector</h3><button id="closeInspectorBtn" class="icon-btn">×</button></div>
+          <div id="inspectorContent"><p>Select a node or connector to view its details.</p></div>
+        </aside>
+      </div>
+    </section>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
